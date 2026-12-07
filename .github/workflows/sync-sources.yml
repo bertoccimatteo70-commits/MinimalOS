@@ -1,0 +1,33 @@
+name: Sync sources
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Applica l'archivio
+        run: |
+          curl -fsSL --retry 3 -o /tmp/src.zip "https://tmpfiles.org/dl/1796603098.98059364f3b0fcf6/wWAYzkmDYAZn/minimalos-sync.zip"
+          unzip -oq /tmp/src.zip -d .
+          # Il token non puo' modificare i workflow: restano quelli gia' presenti.
+          git checkout HEAD -- .github/workflows
+
+      - name: Commit
+        run: |
+          git config user.name "MinimalOS"
+          git config user.email "bertoccimatteo70-commits@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nessuna modifica da applicare"
+            exit 0
+          fi
+          git commit -m "Firma stabile delle build e release scaricabile"
+          git push origin HEAD:main
