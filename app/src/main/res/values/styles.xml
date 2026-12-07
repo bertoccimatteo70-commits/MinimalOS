@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.MinimalOS.Base" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_dim</item>
+        <item name="android:colorAccent">@color/text</item>
+        <item name="android:colorControlActivated">@color/text</item>
+        <item name="android:alertDialogTheme">@style/Theme.MinimalOS.Dialog</item>
+        <item name="android:popupMenuStyle">@style/Popup.MinimalOS</item>
+    </style>
+
+    <style name="Theme.MinimalOS" parent="Theme.MinimalOS.Base" />
+
+    <style name="Theme.MinimalOS.Dialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="android:colorBackground">@color/surface</item>
+        <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/text_dim</item>
+        <item name="android:colorAccent">@color/text</item>
+        <item name="android:colorControlActivated">@color/text</item>
+    </style>
+
+    <style name="Popup.MinimalOS" parent="@android:style/Widget.Material.PopupMenu">
+        <item name="android:popupBackground">@color/surface</item>
+    </style>
+
+</resources>
