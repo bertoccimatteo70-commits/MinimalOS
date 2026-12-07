@@ -36,30 +36,49 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build signed release APK (R8 + shrinkResources)
-        run: ./gradlew assembleRelease --no-daemon --stacktrace
+      - name: Build both signed editions (R8 + shrinkResources)
+        run: ./gradlew assembleStandardRelease assembleFullRelease --no-daemon --stacktrace
 
-      - name: Show APK size
-        run: ls -lh app/build/outputs/apk/release/
+      - name: Show APK sizes
+        run: find app/build/outputs/apk -name "*.apk" -exec ls -lh {} \;
 
-      - name: Upload APK
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
           name: MinimalOS-APK
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/*/release/*.apk
           if-no-files-found: error
           retention-days: 30
 
-      - name: Prepare direct download
-        run: cp app/build/outputs/apk/release/app-release.apk MinimalOS.apk
+      - name: Prepare direct downloads
+        run: |
+          cp app/build/outputs/apk/standard/release/app-standard-release.apk MinimalOS.apk
+          cp app/build/outputs/apk/full/release/app-full-release.apk MinimalOS-full.apk
+          ls -l MinimalOS.apk MinimalOS-full.apk
 
-      - name: Publish release asset
+      - name: Publish release assets
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view latest > /dev/null 2>&1 || \
-            gh release create latest \
-              --title "MinimalOS - ultima build" \
-              --notes "APK firmato, pronto da installare (Android 8.0+). Download diretto: MinimalOS.apk"
-          gh release upload latest MinimalOS.apk --clobber
+          cat > notes.md <<'EOF'
+          Due edizioni firmate con la stessa chiave: si installano l'una sopra l'altra.
+
+          - `MinimalOS.apk` (standard): launcher, drawer, file manager, monitor, terminale,
+            blocco e impostazioni. Non dichiara il NotificationListenerService, quindi non
+            incappa nel blocco automatico di Play Protect per le app scaricate da internet.
+          - `MinimalOS-full.apk` (completa): aggiunge il pannello notifiche. Play Protect puo'
+            bloccare l'installazione da browser: usa ADB o disattiva la scansione.
+
+          Requisiti: Android 8.0 (API 26) o superiore. Se un APK precedente era firmato con
+          un'altra chiave, disinstallalo una volta.
+
+          SHA-256:
+          EOF
+          sha256sum MinimalOS.apk MinimalOS-full.apk | awk '{print "- " $2 ": `" $1 "`"}' >> notes.md
+          if gh release view latest > /dev/null 2>&1; then
+            gh release edit latest --title "MinimalOS - ultima build" --notes-file notes.md
+          else
+            gh release create latest --title "MinimalOS - ultima build" --notes-file notes.md
+          fi
+          gh release upload latest MinimalOS.apk MinimalOS-full.apk --clobber
