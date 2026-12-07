@@ -2,6 +2,12 @@ plugins {
     id 'com.android.application'
 }
 
+// Chiave di firma dedicata alle build sideload: e' pubblica e vive nel repo,
+// cosi' ogni APK pubblicato installa sopra il precedente (stessa firma).
+// Non usarla per pubblicare su Play Store: crea una tua chiave privata.
+def releaseKeystore = rootProject.file('keystore/minimalos-ci.jks')
+def hasReleaseKeystore = releaseKeystore.exists()
+
 android {
     namespace 'com.minimalos.shell'
     compileSdk 34
@@ -14,6 +20,21 @@ android {
         versionName "1.0.0-AOSP"
     }
 
+    signingConfigs {
+        release {
+            if (hasReleaseKeystore) {
+                storeFile releaseKeystore
+                storePassword 'minimalos-ci'
+                keyAlias 'minimalos'
+                keyPassword 'minimalos-ci'
+                // Tutti gli schemi: massima compatibilita' con installer OEM.
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
+            }
+        }
+    }
+
     buildTypes {
         debug {
             minifyEnabled false
@@ -21,8 +42,8 @@ android {
             versionNameSuffix "-debug"
         }
         release {
-            // Firma con la debug key: installazione immediata senza keystore dedicato.
-            signingConfig signingConfigs.debug
+            // Senza il keystore nel repo si ricade sulla debug key locale.
+            signingConfig hasReleaseKeystore ? signingConfigs.release : signingConfigs.debug
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
