@@ -1,0 +1,28 @@
+name: Import sources
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scarica e applica i sorgenti
+        run: |
+          curl -fsSL --retry 3 -o /tmp/minimalos.zip "https://tmpfiles.org/dl/1796602033.e2d73157699f0c57/wYAiz8mKgSG7/minimalos-source.zip"
+          unzip -q /tmp/minimalos.zip -d .
+          rm -f .github/workflows/import-sources.yml
+
+      - name: Commit dei sorgenti
+        run: |
+          git config user.name "MinimalOS"
+          git config user.email "bertoccimatteo70-commits@users.noreply.github.com"
+          git add -A
+          git commit -m "Add MinimalOS: launcher AOSP in Java puro con strumenti di sistema"
+          git push origin HEAD:main
