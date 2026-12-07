@@ -1,0 +1,35 @@
+name: Sync sources
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Applica l'archivio
+        run: |
+          curl -fsSL --retry 3 -o /tmp/src.zip "https://tmpfiles.org/dl/1796604414.ee7c6c891e36efd8/wEAjzKmQEzoG/minimalos-sync2.zip"
+          rm -rf /tmp/src && mkdir -p /tmp/src
+          unzip -oq /tmp/src.zip -d /tmp/src
+          rsync -a --delete --exclude='.git' --exclude='.github/workflows' /tmp/src/ .
+          git checkout HEAD -- .github/workflows
+          git status --short | head -40
+
+      - name: Commit
+        run: |
+          git config user.name "MinimalOS"
+          git config user.email "bertoccimatteo70-commits@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nessuna modifica da applicare"
+            exit 0
+          fi
+          git commit -m "Edizione standard senza notification listener e pagina di download"
+          git push origin HEAD:main
