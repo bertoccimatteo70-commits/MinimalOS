@@ -57,7 +57,7 @@ jobs:
             echo "$apk: $size byte"
             test "$size" -lt 5242880
             "$BT/apksigner" verify --print-certs "$apk" > /dev/null
-            "$BT/zipalign" -c -q 4 "$apk"
+            "$BT/zipalign" -c -p 4 "$apk"
             # Su file, non in pipe: con pipefail un grep -q anticipato puo'
             # chiudere aapt con SIGPIPE e far fallire il controllo.
             "$BT/aapt" dump badging "$apk" > "$apk.badging.txt"
