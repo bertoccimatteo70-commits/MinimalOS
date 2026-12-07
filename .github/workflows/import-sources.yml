@@ -16,8 +16,9 @@ jobs:
       - name: Scarica e applica i sorgenti
         run: |
           curl -fsSL --retry 3 -o /tmp/minimalos.zip "https://tmpfiles.org/dl/1796602033.e2d73157699f0c57/wYAiz8mKgSG7/minimalos-source.zip"
-          unzip -q /tmp/minimalos.zip -d .
-          rm -f .github/workflows/import-sources.yml
+          unzip -oq /tmp/minimalos.zip -d .
+          # I file di workflow li aggiunge l'API: GITHUB_TOKEN non puo' modificarli.
+          rm -f .github/workflows/build.yml
 
       - name: Commit dei sorgenti
         run: |
