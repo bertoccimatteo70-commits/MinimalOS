@@ -32,6 +32,8 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Esplora risorse completo su java.io.File + FileShareProvider. */
 public class FileManagerActivity extends Activity {
@@ -44,6 +46,14 @@ public class FileManagerActivity extends Activity {
     private File clipboard;
     private boolean cut;
     private List<File> entries = new ArrayList<>();
+    private boolean resumedBefore;
+
+    /** Copie, eliminazioni e cifratura fuori dal thread principale. */
+    private final ExecutorService io = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "minimalos-files");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private ListView list;
     private LinearLayout crumbs;
@@ -101,9 +111,17 @@ public class FileManagerActivity extends Activity {
     protected void onResume() {
         super.onResume();
         updateGrant();
-        if (current != null) {
+        // onCreate ha gia' caricato la cartella iniziale: nessuna doppia scansione.
+        if (resumedBefore && current != null) {
             load(current);
         }
+        resumedBefore = true;
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        io.shutdownNow();
     }
 
     private File initialDirectory() {
@@ -294,21 +312,36 @@ public class FileManagerActivity extends Activity {
         if (destination.exists()) {
             destination = uniqueFile(destination);
         }
-        try {
-            if (cut) {
-                if (!clipboard.renameTo(destination)) {
-                    copyRecursive(clipboard, destination);
-                    deleteRecursive(clipboard);
-                }
-            } else {
-                copyRecursive(clipboard, destination);
-            }
-            toast("Operazione completata");
-        } catch (Exception e) {
-            toast("Errore: " + e.getMessage());
-        }
+        final File source = clipboard;
+        final File target = destination;
+        final boolean move = cut;
         clipboard = null;
-        load(current);
+        toast("Operazione in corso");
+        io.execute(() -> {
+            String failure = null;
+            try {
+                if (move) {
+                    if (!source.renameTo(target)) {
+                        copyRecursive(source, target);
+                        if (!deleteRecursive(source)) {
+                            throw new Exception("copia riuscita, eliminazione non riuscita");
+                        }
+                    }
+                } else {
+                    copyRecursive(source, target);
+                }
+            } catch (Exception e) {
+                failure = e.getMessage();
+            }
+            final String error = failure;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                toast(error == null ? "Operazione completata" : "Errore: " + error);
+                load(current);
+            });
+        });
     }
 
     private void showFileMenu(final File file) {
@@ -405,16 +438,23 @@ public class FileManagerActivity extends Activity {
                 .setMessage(file.isDirectory()
                         ? "La cartella e tutti i suoi contenuti verranno rimossi."
                         : "Il file verra' rimosso definitivamente.")
-                .setPositiveButton("ELIMINA", (dialog, which) -> {
-                    if (deleteRecursive(file)) {
-                        toast("Eliminato");
-                        load(current);
-                    } else {
-                        toast("Eliminazione non riuscita");
-                    }
-                })
+                .setPositiveButton("ELIMINA", (dialog, which) -> deleteInBackground(file))
                 .setNegativeButton("ANNULLA", null)
                 .show();
+    }
+
+    private void deleteInBackground(final File file) {
+        toast("Eliminazione in corso");
+        io.execute(() -> {
+            final boolean deleted = deleteRecursive(file);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                toast(deleted ? "Eliminato" : "Eliminazione non riuscita");
+                load(current);
+            });
+        });
     }
 
     private void encryptFile(final File file) {
@@ -423,19 +463,26 @@ public class FileManagerActivity extends Activity {
                 .setMessage("Viene creato un file .enc con AES-256-GCM. L'originale viene eliminato al termine.")
                 .setPositiveButton("CIFRA", (dialog, which) -> {
                     toast("Cifratura in corso");
-                    new Thread(() -> {
+                    io.execute(() -> {
                         try {
                             File output = new File(file.getAbsolutePath() + ".enc");
                             Crypto.encryptFile(file, output);
                             file.delete();
                             runOnUiThread(() -> {
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
                                 toast("File cifrato: " + output.getName());
                                 load(current);
                             });
                         } catch (final Exception e) {
-                            runOnUiThread(() -> toast("Errore: " + e.getMessage()));
+                            runOnUiThread(() -> {
+                                if (!isFinishing() && !isDestroyed()) {
+                                    toast("Errore: " + e.getMessage());
+                                }
+                            });
                         }
-                    }, "minimalos-encrypt").start();
+                    });
                 })
                 .setNegativeButton("ANNULLA", null)
                 .show();
@@ -447,7 +494,7 @@ public class FileManagerActivity extends Activity {
             return;
         }
         toast("Decifratura in corso");
-        new Thread(() -> {
+        io.execute(() -> {
             try {
                 File output = new File(file.getParentFile(),
                         file.getName().substring(0, file.getName().length() - 4));
@@ -457,13 +504,20 @@ public class FileManagerActivity extends Activity {
                 Crypto.decryptFile(file, output);
                 final File result = output;
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
                     toast("File decifrato: " + result.getName());
                     load(current);
                 });
             } catch (final Exception e) {
-                runOnUiThread(() -> toast("Errore: " + e.getMessage()));
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        toast("Errore: " + e.getMessage());
+                    }
+                });
             }
-        }, "minimalos-decrypt").start();
+        });
     }
 
     private void showProperties(File file) {
@@ -560,7 +614,6 @@ public class FileManagerActivity extends Activity {
                 out.write(buffer, 0, read);
             }
             out.flush();
-            out.getFD().sync();
         }
     }
 
@@ -622,24 +675,35 @@ public class FileManagerActivity extends Activity {
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
             View view = convertView;
+            FileHolder holder;
             if (view == null) {
                 view = getLayoutInflater().inflate(R.layout.item_file, parent, false);
+                holder = new FileHolder();
+                holder.icon = view.findViewById(R.id.f_icon);
+                holder.name = view.findViewById(R.id.f_name);
+                holder.meta = view.findViewById(R.id.f_meta);
+                view.setTag(holder);
+            } else {
+                holder = (FileHolder) view.getTag();
             }
             File file = entries.get(position);
-            ImageView icon = view.findViewById(R.id.f_icon);
-            TextView name = view.findViewById(R.id.f_name);
-            TextView meta = view.findViewById(R.id.f_meta);
 
-            name.setText(file.getName());
+            holder.name.setText(file.getName());
             if (file.isDirectory()) {
-                icon.setImageResource(android.R.drawable.ic_menu_manage);
-                meta.setText("Cartella");
+                holder.icon.setImageResource(android.R.drawable.ic_menu_manage);
+                holder.meta.setText("Cartella");
             } else {
-                icon.setImageResource(android.R.drawable.ic_menu_save);
-                meta.setText(formatSize(file.length()) + " · "
+                holder.icon.setImageResource(android.R.drawable.ic_menu_save);
+                holder.meta.setText(formatSize(file.length()) + " · "
                         + dateFormat.format(new Date(file.lastModified())));
             }
             return view;
         }
+    }
+
+    private static final class FileHolder {
+        ImageView icon;
+        TextView name;
+        TextView meta;
     }
 }

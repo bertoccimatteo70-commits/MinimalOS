@@ -6,20 +6,31 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.os.SystemClock;
 
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * Inventario delle applicazioni installate. Viene ricostruito solo su richiesta
- * o alla ricezione dei broadcast PACKAGE_ADDED / PACKAGE_REMOVED.
+ * Inventario delle applicazioni installate.
+ *
+ * Caricare la lista significa una query del PackageManager e l'etichetta di
+ * ogni app: per questo il risultato resta in cache e viene ricostruito solo
+ * quando un broadcast di pacchetto la invalida (reload) o quando la copia ha
+ * piu' di MAX_AGE_MS (reloadIfStale). Home, Drawer e Debloat condividono la
+ * stessa istanza, quindi non si ripete la stessa scansione a ogni schermata.
  */
 public final class AppRepository {
+
+    /** Oltre questa eta' la lista viene riletta alla prossima apertura. */
+    public static final long MAX_AGE_MS = 30_000L;
 
     private static final String[] DOCK_CANDIDATES = {
             "com.android.dialer",
@@ -40,8 +51,11 @@ public final class AppRepository {
     private final PackageManager pm;
 
     private List<AppEntry> apps = Collections.emptyList();
+    private long appsLoadedAt;
     private List<AppEntry> installed = Collections.emptyList();
-    private boolean loaded;
+    private long installedLoadedAt;
+    /** Etichette lette direttamente dal PackageManager per il dock. */
+    private final Map<String, String> labelCache = new HashMap<>();
 
     private AppRepository(Context context) {
         app = context.getApplicationContext();
@@ -62,8 +76,9 @@ public final class AppRepository {
         return local;
     }
 
-    /** Ricarica l'elenco delle app avviabili (Drawer). */
+    /** Ricarica subito l'elenco delle app avviabili (Drawer). */
     public synchronized void reload() {
+        labelCache.clear();
         final Set<String> hidden = Prefs.get(app).hidden();
         List<AppEntry> result = new ArrayList<>();
         try {
@@ -104,11 +119,22 @@ public final class AppRepository {
         collator.setStrength(Collator.PRIMARY);
         Collections.sort(result, (a, b) -> collator.compare(a.label, b.label));
         apps = Collections.unmodifiableList(result);
-        loaded = true;
+        appsLoadedAt = SystemClock.elapsedRealtime();
+        // I pacchetti potrebbero essere cambiati: invalida anche l'elenco completo.
+        installed = Collections.emptyList();
+        installedLoadedAt = 0L;
     }
 
-    public List<AppEntry> apps() {
-        if (!loaded) {
+    /** Ricarica solo se la cache e' vuota o piu' vecchia del limite indicato. */
+    public synchronized void reloadIfStale(long maxAgeMs) {
+        long now = SystemClock.elapsedRealtime();
+        if (appsLoadedAt == 0L || now - appsLoadedAt > maxAgeMs) {
+            reload();
+        }
+    }
+
+    public synchronized List<AppEntry> apps() {
+        if (appsLoadedAt == 0L) {
             reload();
         }
         return apps;
@@ -126,17 +152,49 @@ public final class AppRepository {
         return null;
     }
 
-    public String label(String pkg) {
-        AppEntry entry = find(pkg);
-        if (entry != null) {
-            return entry.label;
+    /** Come find, ma non forza il caricamento dell'inventario (usato dalla Home). */
+    public synchronized AppEntry cachedFind(String pkg) {
+        if (pkg == null || pkg.isEmpty()) {
+            return null;
         }
+        for (AppEntry entry : apps) {
+            if (entry.pkg.equals(pkg)) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    /** Etichetta di un singolo pacchetto, senza scansionare tutte le app. */
+    public synchronized String labelDirect(String pkg) {
+        if (pkg == null || pkg.isEmpty()) {
+            return "";
+        }
+        String cached = labelCache.get(pkg);
+        if (cached != null) {
+            return cached;
+        }
+        String label = pkg;
         try {
             ApplicationInfo info = pm.getApplicationInfo(pkg, 0);
-            return String.valueOf(pm.getApplicationLabel(info));
-        } catch (Exception e) {
-            return pkg;
+            label = String.valueOf(pm.getApplicationLabel(info));
+        } catch (Exception ignored) {
+            // pacchetto assente: resta il nome del pacchetto
         }
+        labelCache.put(pkg, label);
+        return label;
+    }
+
+    /** Invalida la cache dopo un broadcast di pacchetto, senza scansionare adesso. */
+    public synchronized void invalidate() {
+        appsLoadedAt = 0L;
+        installedLoadedAt = 0L;
+        labelCache.clear();
+    }
+
+    public String label(String pkg) {
+        AppEntry entry = find(pkg);
+        return entry != null ? entry.label : labelDirect(pkg);
     }
 
     public Intent launchIntent(String pkg) {
@@ -149,6 +207,10 @@ public final class AppRepository {
 
     /** Tutti i pacchetti installati, incluse le app di sistema e quelle nascoste. */
     public synchronized List<AppEntry> allInstalled() {
+        long now = SystemClock.elapsedRealtime();
+        if (installedLoadedAt != 0L && now - installedLoadedAt <= MAX_AGE_MS) {
+            return installed;
+        }
         List<AppEntry> result = new ArrayList<>();
         try {
             List<ApplicationInfo> infos = pm.getInstalledApplications(0);
@@ -174,6 +236,7 @@ public final class AppRepository {
         collator.setStrength(Collator.PRIMARY);
         Collections.sort(result, (a, b) -> collator.compare(a.label, b.label));
         installed = Collections.unmodifiableList(result);
+        installedLoadedAt = SystemClock.elapsedRealtime();
         return installed;
     }
 

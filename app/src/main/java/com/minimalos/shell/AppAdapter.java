@@ -13,33 +13,27 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Adapter del Drawer: icona reale, nome reale, nessun filtro. */
+/**
+ * Adapter del Drawer: icona e nome reali, caricamento solo per le righe che
+ * vengono effettivamente mostrate (nessun preload dell'intero elenco).
+ */
 public class AppAdapter extends BaseAdapter {
 
-    private final Context context;
     private final LayoutInflater inflater;
     private final IconLoader icons;
     private final Prefs prefs;
-    private final int density;
 
     private List<AppEntry> items = new ArrayList<>();
 
     public AppAdapter(Context context) {
-        this.context = context;
         this.inflater = LayoutInflater.from(context);
         this.icons = IconLoader.get(context);
         this.prefs = Prefs.get(context);
-        int density = context.getResources().getDisplayMetrics().densityDpi / 160;
-        this.density = density <= 0 ? 1 : density;
     }
 
     public void setItems(List<AppEntry> entries) {
         this.items = entries == null ? new ArrayList<>() : entries;
         notifyDataSetChanged();
-    }
-
-    public List<AppEntry> items() {
-        return items;
     }
 
     @Override
@@ -73,9 +67,13 @@ public class AppAdapter extends BaseAdapter {
 
         final AppEntry entry = items.get(position);
         holder.label.setText(entry.label);
-        holder.label.setTextSize(prefs.labelSp());
+        float sp = prefs.labelSp();
+        if (holder.labelSp != sp) {
+            holder.label.setTextSize(sp);
+            holder.labelSp = sp;
+        }
 
-        int sizePx = Math.round(prefs.iconDp() * density);
+        int sizePx = icons.iconPx();
         LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) holder.icon.getLayoutParams();
         if (params.width != sizePx || params.height != sizePx) {
             params.width = sizePx;
@@ -103,5 +101,6 @@ public class AppAdapter extends BaseAdapter {
     private static final class Holder {
         ImageView icon;
         TextView label;
+        float labelSp;
     }
 }

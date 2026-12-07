@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
@@ -41,7 +43,7 @@ public final class IconLoader {
 
     private LruCache<String, Bitmap> cache;
     private int budgetMb;
-    private int iconPx;
+    private volatile int iconPx;
 
     private IconLoader(Context context) {
         app = context.getApplicationContext();
@@ -85,14 +87,23 @@ public final class IconLoader {
         };
     }
 
-    /** Applica il nuovo tetto di cache dalle impostazioni. */
+    /**
+     * Applica tetto cache e dimensione icone correnti. Se cambia la dimensione,
+     * le bitmap gia' in cache non sono piu' valide e vengono scartate.
+     */
     public synchronized void applyBudget(int mb) {
-        if (mb == budgetMb) {
+        int newPx = computePx();
+        if (mb == budgetMb && newPx == iconPx) {
             return;
         }
         budgetMb = mb;
+        iconPx = newPx;
         cache = newCache(mb);
-        iconPx = computePx();
+    }
+
+    /** Lato in pixel delle icone in cache, usato dagli adapter. */
+    public int iconPx() {
+        return iconPx;
     }
 
     private int computePx() {
@@ -171,14 +182,21 @@ public final class IconLoader {
     }
 
     private static Bitmap toBitmap(Drawable drawable, int size) {
-        if (drawable instanceof BitmapDrawable) {
-            Bitmap source = ((BitmapDrawable) drawable).getBitmap();
-            if (source != null && source.getWidth() >= size) {
-                return source;
-            }
+        if (drawable == null) {
+            return null;
         }
         Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
+        if (drawable instanceof BitmapDrawable) {
+            Bitmap source = ((BitmapDrawable) drawable).getBitmap();
+            if (source != null) {
+                // Riscala subito: conservare la bitmap originale dell'app nella
+                // cache significherebbe tenere icone molto piu' grandi del necessario.
+                canvas.drawBitmap(source, null, new Rect(0, 0, size, size),
+                        new Paint(Paint.FILTER_BITMAP_FLAG));
+                return bitmap;
+            }
+        }
         drawable.setBounds(0, 0, size, size);
         drawable.draw(canvas);
         return bitmap;

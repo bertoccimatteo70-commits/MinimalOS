@@ -46,6 +46,8 @@ public class SystemMonitorActivity extends Activity {
     private boolean active;
     private long previousIdle = -1;
     private long previousTotal = -1;
+    /** Le etichette delle app non cambiano a ogni campione: si leggono una volta. */
+    private final java.util.Map<String, String> labelCache = new java.util.HashMap<>();
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -281,13 +283,20 @@ public class SystemMonitorActivity extends Activity {
     }
 
     private String labelOf(String pkg) {
+        String cached = labelCache.get(pkg);
+        if (cached != null) {
+            return cached;
+        }
+        String label = pkg;
         try {
             PackageManager pm = getPackageManager();
             ApplicationInfo info = pm.getApplicationInfo(pkg, 0);
-            return String.valueOf(pm.getApplicationLabel(info));
-        } catch (Exception e) {
-            return pkg;
+            label = String.valueOf(pm.getApplicationLabel(info));
+        } catch (Exception ignored) {
+            // pacchetto non visibile: resta il nome del processo
         }
+        labelCache.put(pkg, label);
+        return label;
     }
 
     private static String importance(int value) {

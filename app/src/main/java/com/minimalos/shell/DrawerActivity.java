@@ -31,8 +31,8 @@ public class DrawerActivity extends Activity {
     private TextView emptyView;
     private AppAdapter adapter;
 
-    private List<AppEntry> all = new ArrayList<>();
-    private List<AppEntry> shown = new ArrayList<>();
+    private final List<AppEntry> all = new ArrayList<>();
+    private final List<AppEntry> shown = new ArrayList<>();
     private String lastQuery = "";
     private String lastAutoOpened = "";
 
@@ -44,7 +44,8 @@ public class DrawerActivity extends Activity {
 
         prefs = Prefs.get(this);
         repository = AppRepository.get(this);
-        repository.reload();
+        // Lista gia' in cache: una scansione completa solo se e' vecchia.
+        repository.reloadIfStale(AppRepository.MAX_AGE_MS);
 
         grid = findViewById(R.id.grid);
         search = findViewById(R.id.search);
@@ -56,16 +57,13 @@ public class DrawerActivity extends Activity {
         adapter = new AppAdapter(this);
         grid.setAdapter(adapter);
 
-        all = new ArrayList<>(repository.apps());
-        shown = new ArrayList<>(all);
+        all.addAll(repository.apps());
+        shown.addAll(all);
         adapter.setItems(shown);
         updateCounters();
 
-        List<String> packages = new ArrayList<>();
-        for (AppEntry entry : all) {
-            packages.add(entry.pkg);
-        }
-        IconLoader.get(this).preload(packages);
+        // Le icone vengono caricate dall'adapter solo per le righe visibili:
+        // nessun preload dell'intero elenco.
 
         search.addTextChangedListener(new TextWatcher() {
             @Override
@@ -121,18 +119,17 @@ public class DrawerActivity extends Activity {
             lastQuery = query;
             lastAutoOpened = "";
         }
+        shown.clear();
         if (query.isEmpty()) {
-            shown = new ArrayList<>(all);
+            shown.addAll(all);
         } else {
-            List<AppEntry> result = new ArrayList<>();
             for (AppEntry entry : all) {
                 if (entry.searchKey.contains(query)) {
-                    result.add(entry);
+                    shown.add(entry);
                 }
             }
-            shown = result;
         }
-        adapter.setItems(shown);
+        adapter.notifyDataSetChanged();
         updateCounters();
         if (!query.isEmpty() && shown.size() == 1) {
             AppEntry only = shown.get(0);

@@ -24,7 +24,7 @@ public class SettingsActivity extends Activity {
 
     private Prefs prefs;
     private LinearLayout container;
-    private boolean built;
+    private boolean resumedBefore;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,10 +41,12 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (built) {
+        // Il primo onResume segue onCreate, che ha gia' costruito la UI: evitare
+        // di ricreare tutte le righe una seconda volta all'apertura.
+        if (resumedBefore) {
             buildUi();
         }
-        built = true;
+        resumedBefore = true;
     }
 
     @Override
@@ -321,6 +323,8 @@ public class SettingsActivity extends Activity {
                 .setTitle("Dimensione icone e testo")
                 .setSingleChoiceItems(labels, selected, (dialog, which) -> {
                     prefs.setIconScale(values[which]);
+                    // La dimensione in pixel e' cambiata: svuota la cache icone.
+                    IconLoader.get(this).applyBudget(prefs.cacheMb());
                     dialog.dismiss();
                     buildUi();
                 })
@@ -399,7 +403,6 @@ public class SettingsActivity extends Activity {
 
     private void freeMemory() {
         IconLoader.get(this).evictAll();
-        System.gc();
         toast("Cache icone liberata");
         buildUi();
     }

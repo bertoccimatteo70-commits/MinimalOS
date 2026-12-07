@@ -16,8 +16,8 @@ android {
         applicationId "com.minimalos.shell"
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName "1.1.0"
+        versionCode 3
+        versionName "1.2.0"
     }
 
     // Due edizioni con lo stesso package e la stessa firma, quindi intercambiabili.
@@ -77,9 +77,11 @@ android {
         buildConfig true
     }
 
+    // Lint deve poter fermare una release con problemi fatali; i warning
+    // restano visibili nel report ma non bloccano la build.
     lint {
-        abortOnError false
-        checkReleaseBuilds false
+        abortOnError true
+        checkReleaseBuilds true
     }
 
     packaging {

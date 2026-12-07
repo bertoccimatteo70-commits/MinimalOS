@@ -31,6 +31,8 @@ import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * HOME / DEFAULT launcher. Nessun servizio, nessun polling: ora, batteria e
@@ -58,6 +60,17 @@ public class HomeActivity extends Activity {
 
     private GestureDetector gestures;
     private boolean receiversRegistered;
+    private boolean appsPrepared;
+
+    /**
+     * La Home disegna subito il dock con quattro lookup diretti; l'inventario
+     * completo delle app viene preparato qui, dopo il primo frame, per il Drawer.
+     */
+    private final ExecutorService boot = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "minimalos-startup");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private final BroadcastReceiver timeReceiver = new BroadcastReceiver() {
         @Override
@@ -74,9 +87,12 @@ public class HomeActivity extends Activity {
     private final BroadcastReceiver packageReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            repository.reload();
+            // Solo invalidamento: la scansione avviene in background.
+            repository.invalidate();
+            appsPrepared = false;
             buildDock();
             preloadIcons();
+            prepareApps();
             updateHomeHint();
         }
     };
@@ -98,8 +114,6 @@ public class HomeActivity extends Activity {
         super.onCreate(savedInstanceState);
         prefs = Prefs.get(this);
         repository = AppRepository.get(this);
-        repository.reload();
-        repository.ensureDock(prefs);
         IconLoader.get(this).applyBudget(prefs.cacheMb());
 
         setContentView(R.layout.activity_home);
@@ -120,6 +134,35 @@ public class HomeActivity extends Activity {
         applyBattery(null);
         installGestures();
         Ui.animateIn(this, root);
+        root.post(this::prepareApps);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        boot.shutdownNow();
+    }
+
+    /** Prepara l'inventario app e il dock iniziale senza bloccare il primo frame. */
+    private void prepareApps() {
+        if (appsPrepared) {
+            return;
+        }
+        appsPrepared = true;
+        final boolean firstRun = !prefs.dockInitialized();
+        boot.execute(() -> {
+            repository.reloadIfStale(AppRepository.MAX_AGE_MS);
+            if (firstRun) {
+                repository.ensureDock(prefs);
+            }
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                buildDock();
+                preloadIcons();
+            });
+        });
     }
 
     @Override
@@ -259,8 +302,8 @@ public class HomeActivity extends Activity {
                 icon.setImageResource(android.R.drawable.sym_def_app_icon);
                 icon.setAlpha(0.25f);
             } else {
-                AppEntry entry = repository.find(pkg);
-                label.setText(entry != null ? entry.label : repository.label(pkg));
+                AppEntry entry = repository.cachedFind(pkg);
+                label.setText(entry != null ? entry.label : repository.labelDirect(pkg));
                 icon.setTag(pkg);
                 Bitmap cached = IconLoader.get(this).peek(pkg);
                 if (cached != null) {

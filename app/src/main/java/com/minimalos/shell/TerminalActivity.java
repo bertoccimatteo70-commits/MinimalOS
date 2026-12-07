@@ -32,10 +32,18 @@ public class TerminalActivity extends Activity {
     private static final int MAX_LINES = 10000;
     /** Righe rimosse in blocco quando il buffer supera il tetto. */
     private static final int TRIM_CHUNK = 512;
+    /** Cronologia comandi della sessione: limite per non crescere senza fine. */
+    private static final int MAX_HISTORY = 200;
+    /** Intervallo minimo tra due refresh della ListView. */
+    private static final long FLUSH_MS = 40L;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final List<String> history = new ArrayList<>();
     private final List<String> buffer = new ArrayList<>();
+    private final Object pendingLock = new Object();
+    private final List<String> pending = new ArrayList<>();
+    private boolean flushScheduled;
+    private volatile boolean destroyed;
 
     private ListView output;
     private EditText input;
@@ -91,7 +99,11 @@ public class TerminalActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        destroyed = true;
         ui.removeCallbacksAndMessages(null);
+        synchronized (pendingLock) {
+            pending.clear();
+        }
         try {
             if (shellInput != null) {
                 shellInput.close();
@@ -152,6 +164,9 @@ public class TerminalActivity extends Activity {
         appendLine("$ " + command);
         if (!command.trim().isEmpty()
                 && (history.isEmpty() || !history.get(history.size() - 1).equals(command))) {
+            if (history.size() >= MAX_HISTORY) {
+                history.remove(0);
+            }
             history.add(command);
         }
         historyIndex = history.size();
@@ -212,16 +227,45 @@ public class TerminalActivity extends Activity {
 
     // -------------------------------------------------------------- Buffer
 
+    /**
+     * Accoda una riga e pianifica un solo refresh ogni FLUSH_MS: un comando che
+     * stampa migliaia di righe non crea migliaia di Runnable e di ridisegni.
+     */
     private void appendLine(final String line) {
-        ui.post(() -> {
-            buffer.add(line == null ? "" : line);
-            if (buffer.size() > MAX_LINES) {
-                int excess = buffer.size() - MAX_LINES + TRIM_CHUNK;
-                buffer.subList(0, Math.min(excess, buffer.size())).clear();
+        if (destroyed) {
+            return;
+        }
+        synchronized (pendingLock) {
+            pending.add(line == null ? "" : line);
+            if (flushScheduled) {
+                return;
             }
-            lines.notifyDataSetChanged();
-            output.setSelection(Math.max(0, buffer.size() - 1));
-        });
+            flushScheduled = true;
+        }
+        ui.postDelayed(this::flushPending, FLUSH_MS);
+    }
+
+    private void flushPending() {
+        final List<String> batch;
+        synchronized (pendingLock) {
+            if (pending.isEmpty()) {
+                flushScheduled = false;
+                return;
+            }
+            batch = new ArrayList<>(pending);
+            pending.clear();
+            flushScheduled = false;
+        }
+        if (destroyed) {
+            return;
+        }
+        buffer.addAll(batch);
+        if (buffer.size() > MAX_LINES) {
+            int excess = buffer.size() - MAX_LINES + TRIM_CHUNK;
+            buffer.subList(0, Math.min(excess, buffer.size())).clear();
+        }
+        lines.notifyDataSetChanged();
+        output.setSelection(Math.max(0, buffer.size() - 1));
     }
 
     // ---------------------------------------------------------------- Tasti
@@ -256,6 +300,9 @@ public class TerminalActivity extends Activity {
     }
 
     private void clearOutput() {
+        synchronized (pendingLock) {
+            pending.clear();
+        }
         buffer.clear();
         lines.notifyDataSetChanged();
     }

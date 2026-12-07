@@ -22,7 +22,7 @@ import java.util.Locale;
 /** Pannello notifiche minimale, alimentato dal NotificationListenerService. */
 public class NotificationsActivity extends Activity {
 
-    private final NotifStore.Listener storeListener = this::refresh;
+    private final NotifStore.Listener storeListener = () -> runOnUiThread(this::refresh);
     private final SimpleDateFormat hourFormat = new SimpleDateFormat("HH:mm", Locale.ITALIAN);
 
     private ListView list;
@@ -103,6 +103,9 @@ public class NotificationsActivity extends Activity {
     }
 
     private void refresh() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
         List<NotifStore.Item> items = NotifStore.snapshot();
         adapter.setItems(items);
         empty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);

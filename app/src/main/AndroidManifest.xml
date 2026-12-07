@@ -25,9 +25,8 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-    <!-- Sicurezza biometrica -->
+    <!-- Sicurezza biometrica (BiometricPrompt, API 28+) -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
 
 
     <uses-feature
@@ -46,7 +45,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MinimalOS">
 
-        <!-- HOME / DEFAULT launcher -->
+        <!-- HOME / DEFAULT launcher.
+             LAUNCHER e' nello stesso filtro di HOME+DEFAULT: cosi' la Home resta
+             selezionabile come launcher predefinito e compare anche nell'elenco
+             delle app apribili dal cassetto di un altro launcher. Senza questa
+             categoria l'APK risulta installato ma non ha un'icona da avviare. -->
         <activity
             android:name=".HomeActivity"
             android:clearTaskOnLaunch="true"
@@ -54,10 +57,16 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:stateNotNeeded="true">
+            <!-- Filtro launcher predefinito: invariato. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- Filtro separato per l'icona nel cassetto delle app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
