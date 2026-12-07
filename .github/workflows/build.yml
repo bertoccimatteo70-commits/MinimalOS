@@ -3,6 +3,9 @@ name: Build MinimalOS APK
 on:
   push:
     branches: [ main, master ]
+    # Le modifiche ai soli workflow non richiedono una nuova release.
+    paths-ignore:
+      - '.github/**'
   pull_request:
   workflow_dispatch:
 
@@ -42,6 +45,33 @@ jobs:
       - name: Show APK sizes
         run: find app/build/outputs/apk -name "*.apk" -exec ls -lh {} \;
 
+      - name: Verify APKs (firma, allineamento, manifest, dimensione)
+        run: |
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          STD=app/build/outputs/apk/standard/release/app-standard-release.apk
+          FULL=app/build/outputs/apk/full/release/app-full-release.apk
+          for apk in "$STD" "$FULL"; do
+            test -f "$apk"
+            size=$(stat -c%s "$apk")
+            echo "$apk: $size byte"
+            test "$size" -lt 5242880
+            "$BT/apksigner" verify --print-certs "$apk" > /dev/null
+            "$BT/zipalign" -c -q 4 "$apk"
+            # Su file, non in pipe: con pipefail un grep -q anticipato puo'
+            # chiudere aapt con SIGPIPE e far fallire il controllo.
+            "$BT/aapt" dump badging "$apk" > "$apk.badging.txt"
+            "$BT/aapt" dump xmltree "$apk" AndroidManifest.xml > "$apk.manifest.txt"
+            grep -q "launchable-activity: name='com.minimalos.shell.HomeActivity'" "$apk.badging.txt"
+          done
+          # L'edizione standard non deve dichiarare il listener notifiche
+          # (e' una delle cause del blocco automatico di Play Protect).
+          if grep -q "NotifListenerService" "$STD.manifest.txt"; then
+            echo "Edizione standard: listener notifiche presente" >&2
+            exit 1
+          fi
+          grep -q "NotifListenerService" "$FULL.manifest.txt"
+
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
@@ -63,6 +93,11 @@ jobs:
         run: |
           cat > notes.md <<'EOF'
           Due edizioni firmate con la stessa chiave: si installano l'una sopra l'altra.
+
+          Novita' 1.2.0: la Home compare anche nell'elenco delle app apribili
+          (filtro MAIN+LAUNCHER), avvio piu' rapido senza scansione app sul
+          thread principale, cache icone a dimensione fissa e operazioni file
+          fuori dal thread UI.
 
           - `MinimalOS.apk` (standard): launcher, drawer, file manager, monitor, terminale,
             blocco e impostazioni. Non dichiara il NotificationListenerService, quindi non
