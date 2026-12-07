@@ -13,39 +13,58 @@ framework Android.
 
 ## Download
 
-APK firmato, aggiornato a ogni push, scaricabile senza login:
+Pagina con guida e privacy policy: **https://bertoccimatteo70-commits.github.io/MinimalOS/**
 
-**https://github.com/bertoccimatteo70-commits/MinimalOS/releases/latest/download/MinimalOS.apk**
+Due edizioni, stesso package e stessa firma: si installano l'una sopra l'altra.
+
+| Edizione | File | Notifiche | Play Protect |
+| --- | --- | --- | --- |
+| Standard | [MinimalOS.apk](https://github.com/bertoccimatteo70-commits/MinimalOS/releases/latest/download/MinimalOS.apk) | no | nessun blocco automatico |
+| Completa | [MinimalOS-full.apk](https://github.com/bertoccimatteo70-commits/MinimalOS/releases/latest/download/MinimalOS-full.apk) | si | puo' essere bloccata da browser: usare ADB o disattivare la scansione |
 
 Requisiti: **Android 8.0 (API 26) o superiore**.
 
+### Play Protect
+
+Google blocca in automatico gli APK scaricati da browser, app di messaggistica o
+file manager che dichiarano **notification listener**, SMS o accessibilita'. Per questo
+l'edizione standard non contiene il `NotificationListenerService`: si installa senza
+blocchi. L'edizione completa va installata con ADB (`adb install -r MinimalOS-full.apk`)
+oppure disattivando temporaneamente *Play Store -> Play Protect -> Impostazioni ->
+Analizza le app con Play Protect*, e riattivandolo subito dopo.
+
 ### Se il telefono dice "App non installata"
 
-1. **Versione precedente installata**: disinstallala prima di installare questa.
-   Le build distribuite prima della firma stabile usavano una chiave diversa, quindi
-   Android rifiuta l'aggiornamento (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
-2. **Samsung (One UI 6.1+)**: disattiva *Auto Blocker* in Sicurezza e privacy,
-   altrimenti il sistema blocca qualsiasi APK sideload.
+1. **Versione precedente con firma diversa**: disinstallala una volta. Le build prima
+   della firma stabile usavano un'altra chiave (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+2. **Samsung (One UI 6+)**: disattiva *Blocco automatico* in Sicurezza e privacy:
+   blocca qualsiasi APK fuori da Play Store e Galaxy Store.
 3. **Xiaomi / Redmi / POCO**: consenti "Installa app sconosciute" per il file manager
-   che usi e, se compare, disattiva la verifica di Play Protect per questo APK.
+   che usi.
 4. **Da PC**, per vedere il codice di errore reale:
    `adb install -r MinimalOS.apk`
-5. L'APK non va installato dallo ZIP dell'artifact di Actions: scarica il file `.apk`
-   dal link qui sopra.
+5. Non installare lo ZIP dell'artifact di Actions: non e' un APK.
 
 ## Build
 
 Requisiti: JDK 17, Android SDK con `compileSdk 34`.
 
 ```bash
-./gradlew assembleRelease
+./gradlew assembleStandardRelease assembleFullRelease
 ```
 
-APK firmato: `app/build/outputs/apk/release/app-release.apk`
+APK firmati:
 
-Il workflow `.github/workflows/build.yml` compila a ogni push, pubblica l'APK come
-artifact **MinimalOS-APK** nella scheda Actions e lo allega alla release `latest`
-per il download diretto.
+- `app/build/outputs/apk/standard/release/app-standard-release.apk`
+- `app/build/outputs/apk/full/release/app-full-release.apk`
+
+Il workflow `.github/workflows/build.yml` compila le due edizioni a ogni push, le
+pubblica come artifact **MinimalOS-APK** nella scheda Actions e le allega alla
+release `latest` con gli hash SHA-256 nelle note.
+
+L'edizione `standard` non dichiara il `NotificationListenerService` (il manifest del
+listener vive in `app/src/full/AndroidManifest.xml`), quindi non incorre nel blocco
+automatico di Play Protect riservato alle app con accesso alle notifiche.
 
 Parametri: `compileSdk 34`, `minSdk 26`, `targetSdk 34`, R8 + `shrinkResources`.
 

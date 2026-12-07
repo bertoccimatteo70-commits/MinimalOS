@@ -72,7 +72,9 @@ public class SettingsActivity extends Activity {
 
         category("NOTIFICHE & FILTRI");
         row("Accesso notifiche",
-                listenerEnabled() ? "Servizio attivo" : "Servizio non attivo · tocca per abilitarlo",
+                !NotifBridge.available()
+                        ? "Edizione standard · richiede l'edizione completa"
+                        : (listenerEnabled() ? "Servizio attivo" : "Servizio non attivo · tocca per abilitarlo"),
                 v -> openListenerSettings());
         row("App silenziate", prefs.silenced().size() + " pacchetti", v -> manageSilenced());
 
@@ -430,6 +432,10 @@ public class SettingsActivity extends Activity {
     }
 
     private void openListenerSettings() {
+        if (!NotifBridge.available()) {
+            toast("Edizione standard: le notifiche richiedono MinimalOS-full.apk");
+            return;
+        }
         try {
             startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
         } catch (Exception e) {
@@ -446,6 +452,9 @@ public class SettingsActivity extends Activity {
     }
 
     private boolean listenerEnabled() {
+        if (!NotifBridge.available()) {
+            return false;
+        }
         String flat = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
         return flat != null && flat.contains(getPackageName());
     }

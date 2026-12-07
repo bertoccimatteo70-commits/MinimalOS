@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Solo nell'edizione completa. Il NotificationListenerService e' una delle
+         autorizzazioni che fanno scattare il blocco automatico di Play Protect
+         sugli APK installati da browser, app di messaggistica o file manager. -->
+    <application>
+        <service
+            android:name=".NotifListenerService"
+            android:exported="true"
+            android:label="@string/notif_service_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

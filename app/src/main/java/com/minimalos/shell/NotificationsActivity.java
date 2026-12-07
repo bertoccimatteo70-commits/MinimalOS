@@ -79,7 +79,9 @@ public class NotificationsActivity extends Activity {
         clearAll.setOnClickListener(v -> clearAll());
 
         hint.setOnClickListener(v -> {
-            if (!listenerEnabled()) {
+            if (!NotifBridge.available()) {
+                toast("Edizione standard: le notifiche richiedono MinimalOS-full.apk");
+            } else if (!listenerEnabled()) {
                 openListenerSettings();
             }
         });
@@ -105,7 +107,9 @@ public class NotificationsActivity extends Activity {
         adapter.setItems(items);
         empty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
         list.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
-        if (listenerEnabled()) {
+        if (!NotifBridge.available()) {
+            hint.setText("Edizione standard senza accesso notifiche");
+        } else if (listenerEnabled()) {
             hint.setText("Tocca per aprire · scorri per chiudere · tieni premuto per silenziare");
         } else {
             hint.setText("Servizio notifiche non attivo · tocca per abilitarlo");
@@ -113,11 +117,18 @@ public class NotificationsActivity extends Activity {
     }
 
     private boolean listenerEnabled() {
+        if (!NotifBridge.available()) {
+            return false;
+        }
         String flat = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
         return flat != null && flat.contains(getPackageName());
     }
 
     private void openListenerSettings() {
+        if (!NotifBridge.available()) {
+            toast("Edizione standard: le notifiche richiedono MinimalOS-full.apk");
+            return;
+        }
         try {
             startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
         } catch (Exception e) {
@@ -186,18 +197,12 @@ public class NotificationsActivity extends Activity {
     }
 
     private void clearAll() {
-        NotifListenerService service = NotifListenerService.get();
-        if (service != null) {
-            service.cancelAllKeys();
-        }
+        NotifBridge.cancelAll();
         NotifStore.clear();
     }
 
     private void cancelKey(String key) {
-        NotifListenerService service = NotifListenerService.get();
-        if (service != null) {
-            service.cancelKey(key);
-        }
+        NotifBridge.cancel(key);
     }
 
     private void toast(String message) {

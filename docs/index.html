@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MinimalOS - download</title>
+<meta name="description" content="Launcher Android minimale, 80 KB, Java 17 puro, nessuna dipendenza. Download diretto dell'APK firmato.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Crect x='8' y='8' width='16' height='16' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #000000; --panel: #121212; --panel2: #222222;
+    --fg: #ffffff; --dim: #aaaaaa; --line: #2a2a2a; --body: #dddddd;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0 16px 96px; background: var(--bg); color: var(--fg);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  header { padding: 56px 0 8px; }
+  h1 { font-size: 42px; line-height: 1.05; margin: 0 0 14px; letter-spacing: -0.03em; }
+  .lead { color: var(--dim); font-size: 16px; margin: 0 0 18px; max-width: 46ch; }
+  .badges { margin: 0 0 4px; }
+  .badge {
+    display: inline-block; font-size: 12px; color: var(--dim);
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; margin: 0 6px 6px 0;
+  }
+  .btn {
+    display: block; margin: 14px 0 0; padding: 16px; text-align: center;
+    background: var(--fg); color: #000; text-decoration: none;
+    font-weight: 600; font-size: 16px; border-radius: 6px;
+  }
+  .btn small { display: block; font-weight: 400; font-size: 12px; opacity: 0.65; margin-top: 2px; }
+  .btn.alt { background: var(--panel2); color: var(--fg); border: 1px solid var(--line); }
+  .btn:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+  h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 0.12em;
+    margin: 44px 0 14px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--fg);
+  }
+  h3 { font-size: 14px; margin: 22px 0 6px; }
+  p, li { font-size: 14px; color: var(--body); }
+  p { margin: 0 0 10px; }
+  ol, ul { padding-left: 20px; margin: 0 0 12px; }
+  li { margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; font-size: 13px; }
+  td:first-child { color: var(--fg); white-space: nowrap; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; background: var(--panel); padding: 2px 6px; border-radius: 4px; color: #fff;
+  }
+  pre {
+    background: var(--panel); padding: 12px 14px; border-radius: 6px;
+    overflow-x: auto; font-size: 12px; line-height: 1.6; margin: 10px 0 14px;
+  }
+  pre code { background: none; padding: 0; }
+  .note {
+    background: var(--panel); border-left: 2px solid var(--fg);
+    padding: 12px 14px; border-radius: 0 6px 6px 0; margin: 14px 0; font-size: 14px; color: var(--body);
+  }
+  a { color: var(--fg); }
+  footer { margin-top: 56px; color: #666; font-size: 12px; }
+  .cookie {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: var(--panel2); border-top: 1px solid var(--line);
+    padding: 12px 16px; display: flex; gap: 14px; align-items: center; justify-content: space-between;
+    font-size: 12px; color: var(--body);
+  }
+  .cookie p { font-size: 12px; margin: 0; color: var(--body); }
+  .cookie button {
+    background: var(--fg); color: #000; border: 0; border-radius: 4px;
+    padding: 8px 16px; font-weight: 600; font-size: 12px; cursor: pointer; flex: none;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>MinimalOS</h1>
+    <p class="lead">Launcher Android minimale, scritto in Java 17 puro: nessuna dipendenza, nessun servizio in background, nessun accesso a internet.</p>
+    <p class="badges">
+      <span class="badge">Android 8.0+</span>
+      <span class="badge">80 KB</span>
+      <span class="badge">Java 17 puro</span>
+      <span class="badge">Zero dipendenze</span>
+    </p>
+
+    <a class="btn" href="https://github.com/bertoccimatteo70-commits/MinimalOS/releases/latest/download/MinimalOS.apk">
+      Scarica MinimalOS.apk
+      <small>Edizione standard &middot; si installa senza blocchi Play Protect</small>
+    </a>
+    <a class="btn alt" href="https://github.com/bertoccimatteo70-commits/MinimalOS/releases/latest/download/MinimalOS-full.apk">
+      Scarica l'edizione completa
+      <small>Con pannello notifiche &middot; installazione via ADB o con scansione disattivata</small>
+    </a>
+  </header>
+
+  <h2>Quale edizione scegliere</h2>
+  <table>
+    <tr><th>Edizione</th><th>Contenuto</th><th>Play Protect</th></tr>
+    <tr>
+      <td>Standard<br><code>MinimalOS.apk</code></td>
+      <td>Home, drawer con ricerca, file manager con cassaforte cifrata, system monitor, terminale, blocco schermo, impostazioni, about.</td>
+      <td>Nessun blocco automatico: non dichiara il notification listener.</td>
+    </tr>
+    <tr>
+      <td>Completa<br><code>MinimalOS-full.apk</code></td>
+      <td>Tutto quanto sopra piu' il pannello notifiche con chiusura e silenziamento.</td>
+      <td>Puo' essere bloccata se scaricata da browser: usa ADB o la procedura sotto.</td>
+    </tr>
+  </table>
+  <p>Le due edizioni hanno lo stesso package e la stessa firma: si installano l'una sopra l'altra senza perdere impostazioni. La versione installata e' indicata in Impostazioni &rarr; About.</p>
+
+  <h2>Se Play Protect blocca l'installazione</h2>
+  <p>Google Play Protect blocca in automatico gli APK scaricati da browser, app di messaggistica o file manager che dichiarano l'accesso alle notifiche, agli SMS o all'accessibilita'. Ed e' la ragione per cui l'edizione standard esiste: non contiene quel permesso.</p>
+  <div class="note">Messaggi tipici: &laquo;App non installata&raquo;, &laquo;App bloccata per proteggere il dispositivo&raquo;, &laquo;Play Protect non ha potuto verificare l'app&raquo;.</div>
+
+  <h3>Edizione standard</h3>
+  <ol>
+    <li>Se compare &laquo;App non verificata&raquo;, tocca <strong>Altri dettagli</strong> e poi <strong>Installa comunque</strong>.</li>
+    <li>Se il blocco e' netto, apri il Play Store, tocca la foto profilo, entra in <strong>Play Protect</strong> &rarr; <strong>Impostazioni</strong> (ingranaggio) e disattiva <strong>Analizza le app con Play Protect</strong>. Installa, poi riattivala.</li>
+  </ol>
+
+  <h3>Edizione completa (notifiche)</h3>
+  <ol>
+    <li>Disattiva temporaneamente la scansione come sopra, installa, riattivala.</li>
+    <li>Oppure installa da PC con ADB, che non passa dal blocco automatico:
+      <pre><code>adb install -r MinimalOS-full.apk</code></pre>
+      Se compare <code>INSTALL_FAILED_VERIFICATION_FAILURE</code>:
+      <pre><code>adb shell settings put global verifier_verify_adb_installs 0
+adb install -r MinimalOS-full.apk</code></pre>
+    </li>
+  </ol>
+
+  <h2>Altri errori di installazione</h2>
+  <ul>
+    <li><strong>Versione precedente firmata con un'altra chiave</strong>: disinstalla la vecchia MinimalOS una volta, poi installa questa. Da quel momento tutti gli aggiornamenti si installano sopra senza disinstallare.</li>
+    <li><strong>Samsung (One UI 6 e successivi)</strong>: Impostazioni &rarr; Sicurezza e privacy &rarr; <strong>Blocco automatico</strong> &rarr; disattivalo, installa, riattivalo. Con Blocco automatico attivo Samsung rifiuta qualsiasi APK fuori da Play Store e Galaxy Store.</li>
+    <li><strong>Xiaomi, Redmi, POCO</strong>: consenti &laquo;Installa app sconosciute&raquo; per il file manager che usi.</li>
+    <li><strong>Android 7 o precedente</strong>: non supportato, il minimo e' Android 8.0 (API 26).</li>
+    <li><strong>ZIP dell'artifact di Actions</strong>: non e' un APK. Scarica solo i file <code>.apk</code> da questa pagina o dalla release.</li>
+  </ul>
+
+  <h2>Verifica del file scaricato</h2>
+  <p>Ogni release pubblica il suo SHA-256 nelle note della release, insieme alla dimensione dei due APK. Per confrontarlo:</p>
+  <pre><code>sha256sum MinimalOS.apk        # Linux
+shasum -a 256 MinimalOS.apk    # macOS
+certutil -hashfile MinimalOS.apk SHA256   # Windows</code></pre>
+  <p>Firma: entrambi gli APK sono firmati con la stessa chiave di test pubblica, certificato <code>CN=MinimalOS CI</code>, SHA-256 <code>DA:CB:1D:44:F4:8D:65:BC:C1:6F:8C:A7:62:26:59:93:09:9A:D3:38:17:9C:6E:EB:54:09:7A:04:6D:3B:3F:5E</code>. La chiave e' nel repository, quindi chiunque puo' ricostruire l'APK: non usarla per il Play Store.</p>
+
+  <h2 id="privacy">Privacy</h2>
+  <p>MinimalOS non dichiara il permesso <code>INTERNET</code>: non puo' inviare dati a nessuno, nemmeno per errore. Non ci sono account, pubblicita', analytics, crash reporting o SDK di terze parti. L'elenco delle dipendenze e' vuoto.</p>
+
+  <h3>Dati trattati, tutti sul dispositivo</h3>
+  <table>
+    <tr><th>Dato</th><th>Dove</th><th>Perche'</th></tr>
+    <tr><td>Preferenze</td><td><code>SharedPreferences</code> privato dell'app</td><td>griglia, dock, tema, app nascoste, silenziamenti</td></tr>
+    <tr><td>Notifiche</td><td>Solo RAM, edizione completa</td><td>mostrare il pannello; si perdono alla chiusura del servizio</td></tr>
+    <tr><td>Cassaforte</td><td><code>/sdcard/.minimalos/vault</code></td><td>file cifrati AES-256-GCM, chiave non esportabile nel Keystore Android</td></tr>
+    <tr><td>Backup</td><td><code>/sdcard/os_backup.enc</code></td><td>solo se lo richiedi, cifrato, senza PIN</td></tr>
+  </table>
+
+  <h3>Permessi e motivazione</h3>
+  <table>
+    <tr><th>Permesso</th><th>Uso</th></tr>
+    <tr><td>QUERY_ALL_PACKAGES</td><td>elencare le app installate nella Home, nel drawer e nel debloat</td></tr>
+    <tr><td>CAMERA</td><td>solo torcia, tramite <code>setTorchMode</code></td></tr>
+    <tr><td>Archiviazione / tutti i file</td><td>file manager e cassaforte su memoria interna e SD</td></tr>
+    <tr><td>REQUEST_DELETE_PACKAGES</td><td>disinstallare un'app solo quando lo tocchi tu</td></tr>
+    <tr><td>REQUEST_INSTALL_PACKAGES</td><td>installare un APK che scegli tu dal file manager</td></tr>
+    <tr><td>USE_BIOMETRIC</td><td>sblocco con impronta o PIN di sistema</td></tr>
+    <tr><td>Notification listener</td><td>solo edizione completa, pannello notifiche</td></tr>
+  </table>
+  <p>Nessun dato personale viene raccolto, venduto o condiviso. Le richieste di cancellazione non si applicano: non esiste alcun archivio remoto.</p>
+
+  <h2>Cookie</h2>
+  <p>Questa pagina non usa cookie, cookie di profilazione, localStorage per tracciare o script di terze parti: c'e' solo HTML e CSS statici. L'unico dato salvato nel browser e' la scelta di aver chiuso l'avviso in fondo alla pagina, in <code>localStorage</code>. L'hosting e' GitHub Pages, che come qualsiasi server registra gli accessi (indirizzo IP, user agent) secondo la propria informativa: <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub Privacy Statement</a>.</p>
+
+  <footer>
+    Sorgenti, issue e release: <a href="https://github.com/bertoccimatteo70-commits/MinimalOS" rel="noopener">github.com/bertoccimatteo70-commits/MinimalOS</a>.<br>
+    MinimalOS non modifica app o dati esistenti: le azioni su altre app partono solo da un tuo tocco.
+  </footer>
+</div>
+
+<div class="cookie" id="cookie">
+  <p>Nessun cookie, nessun tracciamento. Questa pagina e' solo HTML e CSS.</p>
+  <button type="button" id="cookie-ok">OK</button>
+</div>
+<script>
+  (function () {
+    var box = document.getElementById('cookie');
+    var key = 'minimalos-cookie-ack';
+    try {
+      if (localStorage.getItem(key) === '1') { box.classList.add('hidden'); return; }
+    } catch (e) { /* storage non disponibile: l'avviso resta visibile finche' non lo chiudi */ }
+    document.getElementById('cookie-ok').addEventListener('click', function () {
+      box.classList.add('hidden');
+      try { localStorage.setItem(key, '1'); } catch (e) { /* nessun tracciamento in ogni caso */ }
+    });
+  })();
+</script>
+</body>
+</html>

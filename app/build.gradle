@@ -16,8 +16,26 @@ android {
         applicationId "com.minimalos.shell"
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "1.0.0-AOSP"
+        versionCode 2
+        versionName "1.1.0"
+    }
+
+    // Due edizioni con lo stesso package e la stessa firma, quindi intercambiabili.
+    // standard: nessun NotificationListenerService. Play Protect blocca in automatico
+    //           gli APK scaricati da browser/file manager che dichiarano il listener
+    //           notifiche, gli SMS o l'accessibilita': questa edizione evita il blocco.
+    // full:     aggiunge il pannello notifiche; si installa via ADB o con la
+    //           scansione di Play Protect disattivata.
+    flavorDimensions "edition"
+    productFlavors {
+        standard {
+            dimension "edition"
+            versionNameSuffix "-std"
+        }
+        full {
+            dimension "edition"
+            versionNameSuffix "-full"
+        }
     }
 
     signingConfigs {
